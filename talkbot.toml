@@ -1,0 +1,18 @@
+[speech]
+model = "base.en"
+device = "cpu"
+compute = "int8"
+# microphone = 1
+vocabulary = "TalkBot, FastAPI, Docker, Kubernetes, PyTorch, TypeScript, Next.js, Ollama, GitHub"
+
+[rewrite]
+model = "qwen3.5:0.8b"
+keep_alive = "30m"
+timeout = 25
+startup_timeout = 360
+
+[controls]
+clean = "f8"
+prompt = "f9"
+auto_enter = false
+max_seconds = 60
