@@ -44,6 +44,10 @@ def chat(settings, mode, body, warm=False, startup=False):
         "format": SCHEMA,
     }
     timeout = settings["startup_timeout"] if warm or startup else settings["timeout"]
+    if (CONFIG.parent / "engine").is_dir():
+        from bundled_engine import generate
+        result = generate(payload["messages"], SCHEMA, timeout, warm)
+        return result if warm else unpack(result, body)
     conn = HTTPConnection("127.0.0.1", 11434, timeout=timeout)
     try:
         conn.request("POST", "/api/chat", json.dumps(payload), {"Content-Type": "application/json"})
@@ -98,7 +102,8 @@ def refine(raw, mode, cfg, startup=False, notify=None):
 def load_asr(settings):
     os.environ["HF_HUB_OFFLINE"] = "1"
     from faster_whisper import WhisperModel
-    return WhisperModel(settings["model"], device=settings["device"],
+    speech_dir = CONFIG.parent / "speech"
+    return WhisperModel(str(speech_dir) if speech_dir.is_dir() else settings["model"], device=settings["device"],
                         compute_type=settings["compute"], local_files_only=True)
 
 
