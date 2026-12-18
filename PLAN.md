@@ -29,5 +29,5 @@ The proposed 8 GB GPU tier exceeds the installed VRAM. Avoid assuming the plan's
 | 2. Exercise the engine | Hotkeys, English transcription, two rewrite modes and fallback | Run unit tests and smoke.py. In preview, compare a correction and a multi-part prompt against the original intent. |
 | 3. Verify on the desktop | Microphone, hotkeys and clipboard | Try both keys in Notepad. Change windows during inference and confirm cancellation. Copy different text during processing and confirm it survives. Test with Ollama stopped. |
 | 4. Tune | A repeatable local benchmark | Use ten short and ten long clips per mode. Record cold start separately. Track median and slowest speech and rewrite times, meaning errors and RAM pressure. Change only one model at a time. |
-| 5. Roll out | Optional background launch | Toggle Start at sign-in in Mochi after validation. Verify quit and removal. Keep Enter off until the intended app has passed a harmless test. |
+| 5. Roll out | Optional background launch | Toggle Start at sign-in in Shiro after validation. Verify quit and removal. Keep Enter off until the intended app has passed a harmless test. |
 | 6. Improve | Future enhancements | Prioritize a cancel key, then a review window for high-impact prompts. |

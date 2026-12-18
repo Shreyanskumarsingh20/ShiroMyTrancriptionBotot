@@ -1,6 +1,6 @@
-"""Mochi, TalkBot's floating Windows companion."""
-import ctypes
-import math
+"""Shiro, TalkBot's floating Windows companion."""
+from PIL import ImageTk
+import shiro
 import os
 from pathlib import Path
 import queue
@@ -13,10 +13,11 @@ import tomllib
 
 import smart_voice_prompter as bot
 
-BG, PANEL, INK = "#212139", "#323250", "#25243c"
+BG, INK = shiro.NIGHT, "#201a36"
 MINT, PINK, WHITE, MUTED = "#8fe9ce", "#ffb5af", "#fff6e9", "#c2bfdc"
 LILAC, KEY = "#c8bbff", "#010203"
 W, H = 316, 354
+
 
 
 class Buddy:
@@ -33,13 +34,17 @@ class Buddy:
         self.level = 0
         self.start_link = Path(os.environ["APPDATA"]) / "Microsoft/Windows/Start Menu/Programs/Startup/TalkBot Dictation.lnk"
         self.startup = self.start_link.exists()
-        root.title("TalkBot • Mochi")
+        root.title("Shiro")
         root.overrideredirect(True)
         root.attributes("-topmost", True)
         root.attributes("-transparentcolor", KEY)
         root.configure(bg=KEY)
         self.c = tk.Canvas(root, bg=KEY, highlightthickness=0)
         self.c.pack(fill="both", expand=True)
+        self.gaze = 0.0
+        self.changed = self.started
+        self.portrait = None
+        self.hover = None
         self.place(root.winfo_screenwidth()-W-28, root.winfo_screenheight()-H-90)
         self.c.bind("<ButtonPress-1>", self.press)
         self.c.bind("<B1-Motion>", self.move)
@@ -67,6 +72,7 @@ class Buddy:
         elif event == "offline":
             self.basic = data
         else:
+            self.changed = time.monotonic()
             self.state, self.status = event, data
             self.expire = 0
             if event == "ready":
@@ -77,16 +83,16 @@ class Buddy:
                 self.expire = time.monotonic() + 4
             elif event == "error":
                 self.ready = False
-            self.root.title("TalkBot - " + self.state)
+            self.root.title("Shiro - " + self.state)
 
     def action(self,x,y):
         if self.small:
             return None
         if y < 40 and x > 243:
             return "close" if x > 280 else "shrink"
-        if 15 < x < W-15 and 208 <= y < 274:
+        if 15 < x < W-15 and 224 <= y < 292:
             return "clean" if x < W/2 else "prompt"
-        if 295 <= y <= 326:
+        if 303 <= y <= 344:
             return "startup" if x < 182 else "copy"
         return None
 
@@ -153,106 +159,76 @@ class Buddy:
         self.place(self.root.winfo_x()+sign*(W-110), self.root.winfo_y()+sign*(H-119))
 
     def rect(self,x,y,w,h,r,color):
-        self.c.create_polygon(x+r,y,x+w-r,y,x+w,y,x+w,y+r,x+w,y+h-r,x+w,y+h,
-                              x+w-r,y+h,x+r,y+h,x,y+h,x,y+h-r,x,y+r,x,y,
-                              smooth=True,splinesteps=18,fill=color)
+        self.c.create_polygon(
+            x+r,y, x+w-r,y, x+w,y, x+w,y+r, x+w,y+h-r, x+w,y+h,
+            x+w-r,y+h, x+r,y+h, x,y+h, x,y+h-r, x,y+r, x,y,
+            smooth=True, splinesteps=24, fill=color, outline="")
 
     def label(self,x,y,text,size=12,color=WHITE,bold=False,anchor="center"):
         self.c.create_text(x,y,text=text,fill=color,anchor=anchor,
                            font=("Segoe UI",-size,"bold" if bold else "normal"))
 
-    def cat(self,x,y,t,scale):
-        live = self.state == "listen"
-        busy = self.state in ("load","work")
-        y += math.sin(t*(6 if live else 2.5))*2
-        ear = (6 + self.level*6) if live else 0
-        def points(coords):
-            return [v*scale+(x if i%2==0 else y) for i,v in enumerate(coords)]
-        def oval(cx,cy,w,h,color):
-            self.c.create_oval(*points((cx-w,cy-h,cx+w,cy+h)),fill=color,outline="")
-        def line(coords,color,width):
-            self.c.create_line(*points(coords),smooth=True,capstyle="round",fill=color,width=max(1,width*scale))
-        def blob(coords,color):
-            self.c.create_polygon(*points(coords),smooth=True,splinesteps=24,fill=color)
-        accent = PINK if live else LILAC if busy else MINT
-        oval(0,39,43,6,"#16162b")
-        line((-49,3,-46,-51,0,-54,46,-51,49,3),accent,7)
-        for d in (-1,1):
-            for inset,col in ((0,WHITE),(7,PINK)):
-                blob((d*(46-inset),-4,d*(43-inset),-54-ear+inset,
-                      d*(34-inset/2),-52-ear+inset,d*(5+inset),-18,d*22,-6),col)
-        oval(0,3,51,38,WHITE)
-        oval(0,15,52,25,WHITE)
-        for d in (-1,1):
-            oval(d*49,8,10,18,INK)
-            oval(d*51,8,8,16,accent)
-            oval(d*53,4,2,6,"#ffffff")
-            oval(d*30,17,8,4,PINK)
-            xx = d*19 + (math.sin(t*5)*5 if busy else 0)
-            if t%4.1 < .14 or busy:
-                line((xx-5,6,xx,3,xx+5,6),INK,3)
-            else:
-                oval(xx,5,6 if live else 5,9 if live else 7,INK)
-                oval(xx-1,2,2,2,"white")
-            if live:
-                oval(d*40,26,11,10,"#f6dabf")
-                oval(d*40,24,10,9,WHITE)
-            for j in range(2):
-                a=65+12*j
-                if live:
-                    h=4+self.level*13+3*math.sin(t*10+j)
-                    line((d*a,7-h,d*a,7+h),accent,4)
-        oval(0,12,3,2,"#bc726c")
-        if live:
-            oval(0,19,4,4+self.level*3,INK)
-        else:
-            line((-7,17,-4,22,0,17,4,22,7,17),INK,2)
-        if not live:
-            for a,b in ((-72,-15),(70,3),(58,-32)):
-                r = 4+math.sin(t*3+a)*2
-                blob((a-r,b,a,b-1,a,b-r*1.6,a+1,b,a+r,b,a,b+1,a,b+r*1.6,a-1,b),accent)
-
-    def draw(self,t):
+    def draw(self, t):
         self.c.delete("all")
-        live = self.state=="listen"
-        color = PINK if live or self.state=="error" else MINT if self.ready else LILAC
+        x = self.c.winfo_pointerx() - self.root.winfo_rootx()
+        y = self.c.winfo_pointery() - self.root.winfo_rooty()
+        self.hover = self.action(x, y)
+        center = 55 if self.small else W/2
+        self.gaze += .18 * (max(-1, min(1, (x-center)/220)) - self.gaze)
+        mood = shiro.expression(self.state, self.status, t-self.changed, time.localtime().tm_hour)
+        self.portrait = ImageTk.PhotoImage(shiro.render(t, mood, self.level, self.gaze, self.small),
+                                           master=self.root)
+        live = self.state == "listen"
+        accent = PINK if mood == "worried" else MINT if self.ready else LILAC
         if self.small:
-            self.rect(0,0,110,119,27,BG)
-            self.cat(55,49,t,.64)
-            self.label(55,94,{"listen":"Listening", "load":"Loading", "work":"Writing",
-                       "hint":"Check me", "error":"Help"}.get(self.state,"Ready"),13,color,True)
+            self.rect(0, 0, 110, 119, 24, BG)
+            self.c.create_image(55, 49, image=self.portrait)
+            self.label(55, 104, {"listen":"Listening", "load":"Loading", "work":"Thinking",
+                       "hint":"Done" if mood=="joy" else "Check me", "error":"Help"}.get(self.state,"Ready"),
+                       13, accent, True)
             return
-        self.rect(0,0,W,H,27,BG)
-        self.label(20,23,"TalkBot",16,WHITE,True,"w")
-        self.label(88,24,"/  Mochi",12,MUTED,False,"w")
-        self.label(262,20,"−",23,MUTED)
-        self.label(294,21,"×",21,MUTED)
-        self.cat(158,98,t,1)
+
+        self.rect(0, 0, W, H, 40, BG)
+        self.c.create_image(158, 89, image=self.portrait)
+        self.c.create_line(0, 178, W, 178, fill=BG)
+        self.label(17, 21, "Shiro", 18, WHITE, True, "w")
+        for action, cx in (("shrink",262), ("close",294)):
+            self.c.create_oval(cx-12,9,cx+12,33,fill="#484363" if self.hover==action else "#302d4a",outline="")
+        self.label(262, 20, "−", 18, WHITE)
+        self.label(294, 20, "×", 17, WHITE)
         title = self.status
+        note = "Hold a button or shortcut to speak"
         if live:
             title = f"Listening · {self.status.title()}   {int(t-self.started):02d}s"
-        self.label(158,163,title,19 if len(title)<21 else 14,color,True)
-        note = "Release to finish" if live else "Hold a key or a button below"
-        if self.state=="load":
+            note = "Release to finish"
+        elif self.state=="load":
             note = "First launch can take a few minutes"
         elif self.state=="work":
             note = "Keep your cursor in place"
         elif self.state=="error":
-            note = "Close and restart TalkBot"
-        self.label(158,187,note,12,MUTED)
-        for i,(mode,accent) in enumerate((("clean",MINT),("prompt",LILAC))):
-            x=16+146*i
-            active = live and self.status==mode
-            self.rect(x,208,138,65,15,accent if active else PANEL)
-            self.label(x+69,228,"Clean" if not i else "Prompt",16,INK if active else accent,True)
-            keys = "  /  ".join(self.bindings.get(mode,[])) or ("Mouse only" if self.ready else "…")
-            self.label(x+69,252,keys,12,INK if active else WHITE)
-        self.label(158,286,"Basic formatting" if self.basic else "Local speech  ·  English",11,MUTED)
-        self.rect(17,304,30,17,9,MINT if self.startup else "#515174")
-        self.c.create_oval(33 if self.startup else 20,307,44 if self.startup else 31,318,outline="",fill=INK if self.startup else WHITE)
-        self.label(55,312,"Start at sign-in",12,WHITE,False,"w")
-        self.label(257,312,"Copy last",13,MINT if self.last else "#9693af",True)
-        self.label(158,337,"Drag to move  ·  − for mini mode",11,MUTED)
+            note = "Close and restart Shiro"
+        elif self.basic:
+            note = "Basic formatting · Hold to speak"
+        self.label(158, 181, title, 20 if len(title)<22 else 15, accent, True)
+        self.label(158, 205, note, 13, MUTED)
+        for i, (mode, color) in enumerate((("clean", MINT), ("prompt", LILAC))):
+            left = 14 + 148*i
+            active = live and self.status == mode
+            fill = color if active else ("#233b40", "#382f54")[i]
+            text = INK if active else color
+            self.rect(left, 224, 140, 68, 29, color if self.hover==mode else fill)
+            self.rect(left+1, 225, 138, 66, 28, fill)
+            self.label(left+70, 245, mode.title(), 17, text, True)
+            keys = "  /  ".join(self.bindings.get(mode, [])) or ("Mouse only" if self.ready else "…")
+            self.label(left+70, 270, keys, 12, INK if active else WHITE)
+        self.rect(16, 314, 30, 17, 10, MINT if self.startup else "#514d70")
+        knob = 37 if self.startup else 25
+        self.c.create_oval(knob-6,316,knob+6,328,outline="",fill=INK if self.startup else WHITE)
+        self.label(54, 322, "Start at sign-in", 13, WHITE, False, "w")
+        copy_color = MINT if self.last else "#9693af"
+        for dx, dy in ((0,0),(4,4)):
+            self.c.create_rectangle(222+dx,314+dy,231+dx,325+dy,outline=copy_color,fill=BG)
+        self.label(244, 322, "Copy last", 12, copy_color, True, "w")
 
     def tick(self):
         while not self.events.empty():
@@ -265,7 +241,7 @@ class Buddy:
             self.receive("ready",self.bindings)
         self.level = max(self.level*.72, self.capture.level if self.capture else 0)
         self.draw(now)
-        self.root.after(45 if self.state=="listen" else 100,self.tick)
+        self.root.after(40 if self.state=="listen" else 60,self.tick)
 
 
 def main():
@@ -274,7 +250,7 @@ def main():
     root.withdraw()
     mutex = win32event.CreateMutex(None, False, r"Local\TalkBotDictation")
     if win32api.GetLastError() == 183:
-        messagebox.showinfo("TalkBot", "TalkBot is already open. Close Preview or the old version with Ctrl+Alt+F12 first.")
+        messagebox.showinfo("Shiro", "Shiro or Preview is already open. Press Ctrl+Alt+F12 to close it first.")
         return
     cfg = tomllib.loads(bot.CONFIG.read_text(encoding="utf-8-sig"))
     view = Buddy(root, cfg)

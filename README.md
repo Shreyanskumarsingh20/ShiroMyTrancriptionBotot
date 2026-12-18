@@ -1,12 +1,12 @@
-# TalkBot for Windows
+# Shiro for Windows
 
-Double-click **TalkBot.cmd** in File Explorer. Mochi floats above your apps. Wait for **Ready** after loading, then click in a text field. Hold **Clean** or **Prompt** with the mouse, or use the global shortcuts below. The ears lift during capture and the bars react to microphone volume. Release and leave the cursor in place until **Typing complete** appears. TalkBot writes directly at the caret without using the clipboard. Use **Copy last** and paste manually if the app ignored it. Copy last intentionally replaces clipboard contents. The most recent result stays in memory until replaced or closed.
+Double-click **TalkBot.cmd** in File Explorer. Shiro floats above your apps. Wait for **Ready** after loading, then click in a text field. Hold **Clean** or **Prompt** with the mouse, or use the global shortcuts below. Shiro follows the pointer, raises its arms when listening and smiles when typing finishes. The sound bars and mouth react to microphone volume. After 10 PM and before 6 AM, Shiro occasionally dozes while idle. Release and leave the cursor in place until **Typing complete** appears. TalkBot writes directly at the caret without using the clipboard. Use **Copy last** and paste manually if the app ignored it. Copy last intentionally replaces clipboard contents. The most recent result stays in memory until replaced or closed.
 
 Drag the character to move the window. Click **−** to shrink it and click the small character to expand it. **×** quits. **Start at sign-in** adds or removes a shortcut for this Windows account. Use **Preview.cmd** separately to test transcription in a console.
 
 For a prompt, try “Create a login page. Make sure it has dark mode and email validation.” The local model returns a task and requirements. TalkBot keeps spoken constraints when the model embellishes them. **Basic formatting** means the last rewrite was unavailable or failed validation. Check the text before sending it.
 
-Hold **F8** or **Ctrl+Alt+J** for direct English transcription. F8 types Whisper’s words, including questions, without asking Ollama to respond, remove fillers or apply corrections. Hold **F9** or **Ctrl+Alt+K** for an AI prompt. Release all keys together. Mochi only lists shortcuts Windows successfully registered. Stay in the same text field until typing finishes. **Ctrl+Alt+F12** exits, or press Ctrl+C in the console.
+Hold **F8** or **Ctrl+Alt+J** for direct English transcription. F8 types Whisper’s words, including questions, without asking Ollama to respond, remove fillers or apply corrections. Hold **F9** or **Ctrl+Alt+K** for an AI prompt. Release all keys together. Shiro only lists shortcuts Windows successfully registered. Stay in the same text field until typing finishes. **Ctrl+Alt+F12** exits, or press Ctrl+C in the console.
 
 ## First run
 
